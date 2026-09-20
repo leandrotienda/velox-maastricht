@@ -35,8 +35,9 @@ export function HotspotPanel({ selectedId, onSelect, caseHotspot, onSweep }: Hot
         ))}
       </div>
 
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
       {caseHotspot && (
-        <div className="v-frame v-frame-alarm border border-rule bg-panel p-5">
+        <div className="v-frame v-frame-alarm self-start border border-rule bg-panel p-5">
           <p className="font-mono text-sm tracking-[0.1em] uppercase text-alarm">Your case</p>
           <p className="mt-2 text-xl leading-snug text-bone">
             Stolen at <strong>{caseHotspot.name}</strong>, hotspot #{rankOf(caseHotspot.id)} of {HOTSPOTS.length}.
@@ -87,6 +88,7 @@ export function HotspotPanel({ selectedId, onSelect, caseHotspot, onSweep }: Hot
           })}
         </ol>
         <p className="mt-3 text-xs text-dim">Illustrative demo data, not police statistics.</p>
+      </div>
       </div>
     </div>
   );

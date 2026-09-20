@@ -93,76 +93,77 @@ export function Inspection({ listing, referenceImage, referenceMarkers, onExport
 
   return (
     <div>
-      {/* the headline number: readable from the back of the room */}
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <p className={labelCls}>
-            {listing.platform} · {listing.id}
-          </p>
-          <h3 className="mt-1 font-display text-3xl font-extrabold uppercase leading-tight tracking-wide text-bone md:text-4xl">
-            {listing.title}
-          </h3>
-          <p className="mt-1 text-base text-dim">
-            {listing.sellerName} · {listing.location} · {listing.distance} · {listing.price} · {listing.postedTime}
-          </p>
-        </div>
-        <div className="text-right">
-          <div className={`font-display text-8xl font-black leading-[0.8] md:text-9xl ${scoreColor}`}>
-            {listing.matchScore}
-            <span className="ml-1 align-top text-4xl">%</span>
-          </div>
-          <div className={`mt-2 font-mono text-base font-bold tracking-[0.12em] ${scoreColor}`}>{verdict.label}</div>
-        </div>
+      <div className="min-w-0">
+        <p className={labelCls}>
+          {listing.platform} · {listing.id}
+        </p>
+        <h3 className="mt-1 font-display text-3xl font-extrabold uppercase leading-tight tracking-wide text-bone md:text-5xl">
+          {listing.title}
+        </h3>
+        <p className="mt-1 text-lg text-dim">
+          {listing.sellerName} · {listing.location} · {listing.distance} · {listing.price} · {listing.postedTime}
+        </p>
       </div>
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <Pane
-          tag="A · Owner"
-          caption={`${referenceMarkers.length} markers`}
-          src={referenceImage}
-          alt="Owner reference photo with marker points"
-          pins={refPins}
-          activeN={activeN}
-          onActive={setActiveN}
-        />
-        <Pane
-          tag="B · Listing"
-          caption={`${confirmedCount} of ${referenceMarkers.length} confirmed`}
-          src={listing.image}
-          alt={`Listing photo: ${listing.title}`}
-          pins={listingPins}
-          activeN={activeN}
-          onActive={setActiveN}
-        />
-      </div>
-
-      <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[1fr_260px]">
-        <ol className="self-start border-t border-rule">
-          {rows.map(({ n, ref, found }) => (
-            <li
-              key={ref.label}
-              onMouseEnter={() => setActiveN(n)}
-              onMouseLeave={() => setActiveN(null)}
-              className={`flex items-center gap-4 border-b border-rule px-2 py-3 text-base transition-colors ${
-                activeN === n ? "bg-panel-2" : ""
-              }`}
-            >
-              <span
-                className={`grid h-7 min-w-7 place-items-center font-mono text-sm font-bold text-desk ${
-                  found ? "bg-signal" : "bg-alarm"
+      <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_400px]">
+        {/* the comparison: your bike vs the listing, pin for pin */}
+        <div className="grid gap-4 self-start md:grid-cols-2">
+          <Pane
+            tag="A · Owner"
+            caption={`${referenceMarkers.length} markers`}
+            src={referenceImage}
+            alt="Owner reference photo with marker points"
+            pins={refPins}
+            activeN={activeN}
+            onActive={setActiveN}
+          />
+          <Pane
+            tag="B · Listing"
+            caption={`${confirmedCount} of ${referenceMarkers.length} confirmed`}
+            src={listing.image}
+            alt={`Listing photo: ${listing.title}`}
+            pins={listingPins}
+            activeN={activeN}
+            onActive={setActiveN}
+          />
+          <ol className="mt-2 border-t border-rule md:col-span-2">
+            {rows.map(({ n, ref, found }) => (
+              <li
+                key={ref.label}
+                onMouseEnter={() => setActiveN(n)}
+                onMouseLeave={() => setActiveN(null)}
+                className={`flex items-center gap-4 border-b border-rule px-2 py-3 text-base transition-colors ${
+                  activeN === n ? "bg-panel-2" : ""
                 }`}
               >
-                {n}
-              </span>
-              <span className={found ? "text-bone" : "text-dim"}>{ref.label}</span>
-              <span className={`ml-auto font-mono text-sm tracking-[0.06em] ${found ? "text-signal" : "text-alarm"}`}>
-                {found ? "CONFIRMED" : "NOT VISIBLE"}
-              </span>
-            </li>
-          ))}
-        </ol>
+                <span
+                  className={`grid h-7 min-w-7 place-items-center font-mono text-sm font-bold text-desk ${
+                    found ? "bg-signal" : "bg-alarm"
+                  }`}
+                >
+                  {n}
+                </span>
+                <span className={found ? "text-bone" : "text-dim"}>{ref.label}</span>
+                <span className={`ml-auto font-mono text-sm tracking-[0.06em] ${found ? "text-signal" : "text-alarm"}`}>
+                  {found ? "MATCH" : "MISSING"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-        <div className="space-y-5">
+        {/* evidence rail: the number a room can read, then the proof behind it */}
+        <aside className="space-y-6">
+          <div className="flex items-end justify-between gap-4 border-b border-rule pb-5">
+            <div className={`font-display text-9xl font-black leading-[0.75] ${scoreColor}`}>
+              {listing.matchScore}
+              <span className="ml-1 align-top text-4xl">%</span>
+            </div>
+            <div className={`pb-1 text-right font-mono text-base font-bold tracking-[0.1em] ${scoreColor}`}>
+              {verdict.label}
+            </div>
+          </div>
+
           <div className="space-y-3">
             <p className={labelCls}>Score build-up</p>
             {bars.map((b) => (
@@ -194,7 +195,7 @@ export function Inspection({ listing, referenceImage, referenceMarkers, onExport
           >
             Export dossier ↓
           </button>
-        </div>
+        </aside>
       </div>
     </div>
   );
