@@ -1,14 +1,19 @@
 "use client";
 
 import type { ScanListing } from "@/lib/scan-types";
+import { HOTSPOTS, HOTSPOT_MAX_KM, type Hotspot } from "@/lib/hotspots";
 
 export type ScanStatus = "idle" | "scanning" | "done" | "error";
+export type RadarMode = "matches" | "hotspots";
 
 const CX = 200;
 const CY = 200;
 const R_MAX = 176;
-const MAX_KM = 30;
-const RINGS_KM = [5, 10, 20, 30];
+
+const SCALES = {
+  matches: { maxKm: 30, rings: [5, 10, 20, 30], unit: "km" },
+  hotspots: { maxKm: HOTSPOT_MAX_KM, rings: [0.5, 1, 2, 3], unit: "km" },
+} as const;
 
 export const CRITICAL_AT = 75;
 export const POSSIBLE_AT = 40;
@@ -25,29 +30,59 @@ const toneColor = {
   dim: "var(--color-dim)",
 };
 
-function polar(km: number, bearingDeg: number) {
-  const r = (Math.min(km, MAX_KM) / MAX_KM) * R_MAX;
+function polar(km: number, bearingDeg: number, maxKm: number) {
+  const r = (Math.min(km, maxKm) / maxKm) * R_MAX;
   const a = (bearingDeg * Math.PI) / 180;
   return { x: CX + r * Math.sin(a), y: CY - r * Math.cos(a) };
 }
 
+const topThefts = Math.max(...HOTSPOTS.map((h) => h.thefts));
+
 interface RadarProps {
+  mode?: RadarMode;
   status: ScanStatus;
   listings: ScanListing[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  hotspots?: Hotspot[];
+  selectedHotspotId?: string | null;
+  onSelectHotspot?: (id: string) => void;
+  /** Hotspot that matches this case's theft location, drawn with a bracket. */
+  caseHotspotId?: string | null;
 }
 
-export function Radar({ status, listings, selectedId, onSelect }: RadarProps) {
-  const scanning = status === "scanning";
-  const spinning = scanning || status === "idle";
+export function Radar({
+  mode = "matches",
+  status,
+  listings,
+  selectedId,
+  onSelect,
+  hotspots = HOTSPOTS,
+  selectedHotspotId = null,
+  onSelectHotspot,
+  caseHotspotId = null,
+}: RadarProps) {
+  const scale = SCALES[mode];
+  const scanning = mode === "matches" && status === "scanning";
+  const spinning = mode === "hotspots" || scanning || status === "idle";
+
+  const handleKey = (fn: () => void) => (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
 
   return (
     <svg
       viewBox="0 0 400 400"
       className="w-full h-auto select-none"
       role="img"
-      aria-label={`Radar of marketplace listings within ${MAX_KM} km of Maastricht`}
+      aria-label={
+        mode === "matches"
+          ? `Radar of marketplace listings within ${scale.maxKm} km of Maastricht`
+          : "Radar of historical bike theft hotspots in Maastricht city centre"
+      }
     >
       <defs>
         <linearGradient id="v-wedge" gradientUnits="userSpaceOnUse" x1="65" y1="87" x2="200" y2="24">
@@ -62,25 +97,26 @@ export function Radar({ status, listings, selectedId, onSelect }: RadarProps) {
       <circle cx={CX} cy={CY} r={R_MAX} fill="var(--color-panel)" />
 
       {/* rings + range labels */}
-      {RINGS_KM.map((km) => (
+      {scale.rings.map((km) => (
         <g key={km}>
           <circle
             cx={CX}
             cy={CY}
-            r={(km / MAX_KM) * R_MAX}
+            r={(km / scale.maxKm) * R_MAX}
             fill="none"
             stroke="var(--color-rule)"
-            strokeWidth={km === MAX_KM ? 1.5 : 1}
-            strokeDasharray={km === MAX_KM ? undefined : "2 4"}
+            strokeWidth={km === scale.maxKm ? 1.5 : 1}
+            strokeDasharray={km === scale.maxKm ? undefined : "2 4"}
           />
           <text
             x={CX + 3}
-            y={CY - (km / MAX_KM) * R_MAX + 10}
+            y={CY - (km / scale.maxKm) * R_MAX + 10}
             fontSize="8"
             fill="var(--color-dim)"
             className="font-mono"
           >
-            {km}km
+            {km}
+            {scale.unit}
           </text>
         </g>
       ))}
@@ -118,14 +154,15 @@ export function Radar({ status, listings, selectedId, onSelect }: RadarProps) {
           fill="var(--color-bone)"
         />
         <text x={CX + 9} y={CY + 16} fontSize="8" fill="var(--color-bone)" className="font-mono">
-          MAASTRICHT
+          {mode === "hotspots" ? "MARKT" : "MAASTRICHT"}
         </text>
       </g>
 
-      {/* blips */}
-      {status === "done" &&
+      {/* marketplace blips */}
+      {mode === "matches" &&
+        status === "done" &&
         listings.map((l, i) => {
-          const { x, y } = polar(l.distanceKm, l.bearingDeg);
+          const { x, y } = polar(l.distanceKm, l.bearingDeg, scale.maxKm);
           const tone = verdictFor(l.matchScore).tone;
           const color = toneColor[tone];
           const selected = l.id === selectedId;
@@ -137,12 +174,7 @@ export function Radar({ status, listings, selectedId, onSelect }: RadarProps) {
               aria-label={`${l.title}, ${l.matchScore}% match, ${l.distance}`}
               aria-pressed={selected}
               onClick={() => onSelect(l.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelect(l.id);
-                }
-              }}
+              onKeyDown={handleKey(() => onSelect(l.id))}
               className="cursor-pointer outline-none [&:focus-visible_.v-focus]:opacity-100"
             >
               <circle cx={x} cy={y} r="16" fill="transparent" />
@@ -152,15 +184,7 @@ export function Radar({ status, listings, selectedId, onSelect }: RadarProps) {
                 )}
                 <circle cx={x} cy={y} r="5" fill={tone === "dim" ? "none" : color} stroke={color} strokeWidth="1.5" />
                 {selected && (
-                  <rect
-                    x={x - 11}
-                    y={y - 11}
-                    width="22"
-                    height="22"
-                    fill="none"
-                    stroke="var(--color-bone)"
-                    strokeWidth="1.5"
-                  />
+                  <rect x={x - 11} y={y - 11} width="22" height="22" fill="none" stroke="var(--color-bone)" strokeWidth="1.5" />
                 )}
                 <rect
                   className="v-focus opacity-0"
@@ -182,6 +206,69 @@ export function Radar({ status, listings, selectedId, onSelect }: RadarProps) {
                   className="font-mono"
                 >
                   {l.matchScore}
+                </text>
+              </g>
+            </g>
+          );
+        })}
+
+      {/* theft hotspots: blip size = thefts per year, red for the worst third */}
+      {mode === "hotspots" &&
+        hotspots.map((h, i) => {
+          const { x, y } = polar(h.km, h.bearingDeg, scale.maxKm);
+          const heat = h.thefts / topThefts;
+          const r = 5 + heat * 11;
+          const color = heat >= 0.55 ? toneColor.alarm : toneColor.signal;
+          const selected = h.id === selectedHotspotId;
+          const isCase = h.id === caseHotspotId;
+          const flip = x > CX + 60;
+          return (
+            <g
+              key={h.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`${h.name}, ${h.thefts} thefts per year`}
+              aria-pressed={selected}
+              onClick={() => onSelectHotspot?.(h.id)}
+              onKeyDown={handleKey(() => onSelectHotspot?.(h.id))}
+              className="cursor-pointer outline-none [&:focus-visible_.v-focus]:opacity-100"
+            >
+              <circle cx={x} cy={y} r={Math.max(16, r + 5)} fill="transparent" />
+              <g className="v-blip" style={{ animationDelay: `${i * 0.12}s` }}>
+                <circle cx={x} cy={y} r={r} fill={color} fillOpacity="0.22" stroke={color} strokeWidth="1.5" />
+                <circle cx={x} cy={y} r="2" fill={color} />
+                {(selected || isCase) && (
+                  <rect
+                    x={x - r - 4}
+                    y={y - r - 4}
+                    width={(r + 4) * 2}
+                    height={(r + 4) * 2}
+                    fill="none"
+                    stroke={isCase ? "var(--color-bone)" : color}
+                    strokeWidth="1.5"
+                    strokeDasharray={isCase ? undefined : "3 3"}
+                  />
+                )}
+                <rect
+                  className="v-focus opacity-0"
+                  x={x - r - 6}
+                  y={y - r - 6}
+                  width={(r + 6) * 2}
+                  height={(r + 6) * 2}
+                  fill="none"
+                  stroke="var(--color-signal)"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={x + (flip ? -(r + 6) : r + 6)}
+                  y={y + 3}
+                  textAnchor={flip ? "end" : "start"}
+                  fontSize="9"
+                  fontWeight="700"
+                  fill={isCase ? "var(--color-bone)" : color}
+                  className="font-mono"
+                >
+                  {h.name.split(" ")[0]} {h.thefts}
                 </text>
               </g>
             </g>
