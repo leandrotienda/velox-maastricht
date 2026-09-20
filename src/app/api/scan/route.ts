@@ -44,10 +44,12 @@ const listingsPool: PoolListing[] = [
     postedTime: "2 hours ago",
     sellerName: "Mark_V91",
     listingUrl: "https://marktplaats.nl",
+    // The listing photo is the same photo as the owner reference, so every marker is present.
     detected: [
       { label: "Brown leather saddle", x: 35, y: 30 },
-      { label: "Orange top-tube stripe", x: 54, y: 41 },
       { label: "Brown leather bar tape", x: 67, y: 31 },
+      { label: "Orange top-tube stripe", x: 54, y: 41 },
+      { label: "Orange seat-tube stripe", x: 41, y: 57 },
       { label: "Peugeot down-tube decal", x: 54, y: 56 },
     ],
   },
@@ -92,7 +94,7 @@ const COLORS = new Set([
   "silver", "grey", "gray", "gold", "pink", "purple",
 ]);
 // Location words say where, not what: sharing only these is not evidence either.
-const WEAK = new Set([...COLORS, "frame"]);
+const WEAK = new Set([...COLORS, "frame", "leather", "metal", "steel", "plastic", "rubber"]);
 const SYNONYMS: Record<string, string> = {
   tape: "bars", wrap: "bars", grip: "bars", grips: "bars", handlebar: "bars", handlebars: "bars",
   bar: "bars", bullhorn: "bars", drop: "bars",
@@ -102,21 +104,26 @@ const SYNONYMS: Record<string, string> = {
 };
 const MATCH_THRESHOLD = 0.4;
 
-const tokens = (s: string) =>
-  new Set(
-    norm(s)
-      .replace(/seat[\s-]?tube/g, "frame") // "seat tube" is frame, not saddle
-      .split(/[^a-z0-9]+/)
-      .filter((t) => t && !STOP.has(t))
-      .map((t) => SYNONYMS[t] ?? t)
-  );
-function sameMarker(a: string, b: string) {
+const words = (s: string) =>
+  norm(s)
+    .replace(/seat[\s-]?tube/g, "frame") // "seat tube" is frame, not saddle
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t && !STOP.has(t));
+const tokens = (s: string) => new Set(words(s).map((t) => SYNONYMS[t] ?? t));
+const rawTokens = (s: string) => new Set(norm(s).split(/[^a-z0-9]+/).filter((t) => t && !STOP.has(t)));
+
+/** 0 = no match. Higher = better; the raw-word overlap breaks ties (top-tube vs seat-tube). */
+function markerAffinity(a: string, b: string): number {
   const ta = tokens(a);
   const tb = tokens(b);
   const shared = [...ta].filter((t) => tb.has(t));
-  // A shared colour or "frame" alone ("brown saddle" vs "brown bars") is not evidence.
-  if (!shared.some((t) => !WEAK.has(t))) return false;
-  return shared.length / Math.min(ta.size, tb.size) >= MATCH_THRESHOLD;
+  // A shared colour, material or "frame" alone ("brown saddle" vs "brown bars") is not evidence.
+  if (!shared.some((t) => !WEAK.has(t))) return 0;
+  const ratio = shared.length / Math.min(ta.size, tb.size);
+  if (ratio < MATCH_THRESHOLD) return 0;
+  const rb = rawTokens(b);
+  const rawShared = [...rawTokens(a)].filter((t) => rb.has(t)).length;
+  return ratio + rawShared * 0.01;
 }
 
 function parseQuery(body: unknown): ScanQuery | null {
@@ -160,10 +167,24 @@ export async function POST(req: Request) {
 
     const matchingMarkers: MarkerPoint[] = [];
     const unconfirmedMarkers: string[] = [];
+    const used = new Set<number>(); // each detected feature confirms at most one marker
     for (const marker of query.uniqueMarkers) {
-      const hit = l.detected.find((d) => sameMarker(d.label, marker));
-      if (hit) matchingMarkers.push({ ...hit, label: marker });
-      else unconfirmedMarkers.push(marker);
+      let best = -1;
+      let bestScore = 0;
+      l.detected.forEach((d, i) => {
+        if (used.has(i)) return;
+        const a = markerAffinity(d.label, marker);
+        if (a > bestScore) {
+          best = i;
+          bestScore = a;
+        }
+      });
+      if (best >= 0) {
+        used.add(best);
+        matchingMarkers.push({ ...l.detected[best], label: marker });
+      } else {
+        unconfirmedMarkers.push(marker);
+      }
     }
     const markers = query.uniqueMarkers.length
       ? Math.round((WEIGHTS.markers * matchingMarkers.length) / query.uniqueMarkers.length)

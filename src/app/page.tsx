@@ -7,6 +7,7 @@ import { Radar, verdictFor, type RadarMode, type ScanStatus } from "@/components
 import { Intake } from "@/components/velox/intake";
 import { RegistryCheck } from "@/components/velox/registry-check";
 import { HotspotPanel } from "@/components/velox/hotspot-panel";
+import { Zone, labelCls } from "@/components/velox/zone";
 import { Inspection } from "@/components/velox/inspection";
 import { DEMO_CASE, REFERENCE_IMAGE } from "@/lib/case";
 import { hotspotForLocation } from "@/lib/hotspots";
@@ -290,80 +291,76 @@ export default function VeloxDashboard() {
   const chip = statusChip[status];
   const canScan =
     status !== "scanning" && (!analyzed || (activeMarkers.length > 0 && bikeBrand.trim().length > 0));
+  const lastLog = log[log.length - 1] ?? "";
 
   const inputCls =
-    "rounded-none bg-desk border-rule text-bone font-mono text-xs h-9 focus-visible:border-signal focus-visible:ring-signal/30";
+    "h-12 rounded-none border-rule bg-panel font-mono text-base text-bone focus-visible:border-bone focus-visible:ring-bone/20";
+
+  const rungs = [
+    { k: "Photo", on: analyzed, done: "Fingerprinted", todo: "Run the scan" },
+    { k: "Proof", on: hasProof, done: "Receipt read", todo: "Add a receipt" },
+    { k: "Registry", on: registryVerified, done: "Verified stolen", todo: "Check frame no." },
+  ];
 
   return (
     <div className="min-h-screen bg-desk text-bone v-grid">
-      <div className="mx-auto max-w-[1400px] px-4 md:px-8 py-5 md:py-8 space-y-6">
+      <div className="mx-auto max-w-[1920px] space-y-6 px-4 py-6 md:px-8 md:py-8">
         {/* Masthead */}
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-bone pb-4">
+        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b-2 border-bone pb-4">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-dim">
+            <p className="font-mono text-sm tracking-[0.2em] uppercase text-dim">
               Recovery desk · Politie Eenheid Limburg liaison
             </p>
-            <h1 className="font-display font-black uppercase text-5xl md:text-6xl leading-[0.85] tracking-tight">
-              Velox<span className="text-signal">/</span>Maastricht
+            <h1 className="font-display text-6xl font-black uppercase leading-[0.85] tracking-tight md:text-7xl">
+              Velox<span className="text-dim">/</span>Maastricht
             </h1>
           </div>
-          <dl className="grid grid-cols-3 gap-x-6 font-mono text-[10px] tracking-[0.14em] uppercase">
+          <dl className="grid grid-cols-3 gap-x-10 text-base">
             <div>
-              <dt className="text-dim">Radar</dt>
-              <dd className={chip.cls}>{chip.text}</dd>
+              <dt className={labelCls}>Radar</dt>
+              <dd className={`font-mono ${chip.cls}`}>{chip.text}</dd>
             </div>
             <div>
-              <dt className="text-dim">Range</dt>
-              <dd>{mapMode === "matches" ? "30 km" : "3 km"}</dd>
+              <dt className={labelCls}>Range</dt>
+              <dd className="font-mono">{mapMode === "matches" ? "30 km" : "3 km"}</dd>
             </div>
             <div>
-              <dt className="text-dim">Feeds</dt>
-              <dd>3 online</dd>
+              <dt className={labelCls}>Feeds</dt>
+              <dd className="font-mono">3 online</dd>
             </div>
           </dl>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-          {/* Case file */}
-          <aside className="border border-rule bg-panel self-start">
-            <div className="flex items-center justify-between border-b border-rule px-4 py-2 font-mono text-[10px] tracking-[0.16em] uppercase">
-              <span className="text-signal">Case file</span>
-              <span className="text-dim">VLX-2026-0920-A</span>
-            </div>
+        {/* Stage grid: three anchor zones separated by hairlines */}
+        <div className="v-frame grid gap-px border border-rule bg-rule lg:grid-cols-2 2xl:grid-cols-[minmax(360px,27%)_minmax(440px,1fr)_minmax(0,1.5fr)]">
+          {/* 01 · Case intake + evidence ladder */}
+          <Zone n="01" title="Case" aside={<span className="font-mono text-base text-dim">{evidenceLevel} / 3 evidence</span>}>
+            <div className="space-y-7">
+              <ol className="grid grid-cols-3 gap-3" aria-label={`Evidence level ${evidenceLevel} of 3`}>
+                {rungs.map((r, i) => (
+                  <li key={r.k}>
+                    <div className={`h-2 ${r.on ? "bg-bone" : "bg-rule"}`} />
+                    <p className={`mt-2 font-mono text-sm tracking-[0.06em] uppercase ${r.on ? "text-bone" : "text-dim"}`}>
+                      {i + 1} {r.k}
+                    </p>
+                    <p className={`text-sm leading-tight ${r.on ? "text-bone" : "text-dim"}`}>{r.on ? r.done : r.todo}</p>
+                  </li>
+                ))}
+              </ol>
 
-            <div
-              className="grid grid-cols-3 gap-px border-b border-rule bg-rule"
-              role="group"
-              aria-label={`Evidence level ${evidenceLevel} of 3`}
-            >
-              {[
-                { k: "Photo", on: analyzed },
-                { k: "Proof", on: hasProof },
-                { k: "Registry", on: registryVerified },
-              ].map((r) => (
-                <div key={r.k} className="bg-panel px-3 pt-2 pb-1.5">
-                  <div className={`h-1 ${r.on ? "bg-signal" : "bg-rule"}`} />
-                  <p className={`mt-1 font-mono text-[10px] tracking-[0.16em] uppercase ${r.on ? "text-signal" : "text-dim"}`}>
-                    {r.on ? "■" : "□"} {r.k}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-4 space-y-4">
-              <div className="v-brackets relative aspect-[3/2] overflow-hidden border border-rule bg-desk">
+              <div className="v-frame relative aspect-[3/2] overflow-hidden border border-rule bg-panel">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={refImage} alt="Stolen bike reference" className="absolute inset-0 h-full w-full object-cover" />
                 {activeMarkers.length > 0 && status === "scanning" && (
-                  <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-transparent to-signal/25 v-scanline" />
+                  <div className="v-scanline absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-transparent to-bone/20" />
                 )}
                 {markers.map((m, i) => {
                   const on = enabled.has(m.label);
                   return (
                     <span
                       key={m.label}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 h-5 w-5 border-2 grid place-items-center font-mono text-[9px] font-bold transition-opacity ${
-                        on ? "border-signal text-signal bg-desk/60" : "border-dim/40 text-dim/50 opacity-40"
+                      className={`absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center border-2 font-mono text-sm font-bold transition-opacity ${
+                        on ? "border-signal bg-desk/60 text-signal" : "border-dim/40 bg-desk/40 text-dim/60 opacity-50"
                       }`}
                       style={{ left: `${m.x}%`, top: `${m.y}%` }}
                     >
@@ -375,24 +372,24 @@ export default function VeloxDashboard() {
 
               <Intake photoName={photoName} onPhoto={handlePhoto} onExtracted={handleExtracted} />
 
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-dim">Make / model</span>
+                  <span className={labelCls}>Make / model</span>
                   <Input
                     value={bikeBrand}
                     onChange={(e) => setBikeBrand(e.target.value)}
                     placeholder="Read from the photo by vision AI"
-                    className={`${inputCls} mt-1`}
+                    className={`${inputCls} mt-1.5`}
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-4">
                   <label className="block">
-                    <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-dim">Stolen at</span>
-                    <Input value={theftLocation} onChange={(e) => setTheftLocation(e.target.value)} className={`${inputCls} mt-1`} />
+                    <span className={labelCls}>Stolen at</span>
+                    <Input value={theftLocation} onChange={(e) => setTheftLocation(e.target.value)} className={`${inputCls} mt-1.5`} />
                   </label>
                   <label className="block">
-                    <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-dim">Date</span>
-                    <Input value={theftDate} onChange={(e) => setTheftDate(e.target.value)} className={`${inputCls} mt-1`} />
+                    <span className={labelCls}>Date</span>
+                    <Input value={theftDate} onChange={(e) => setTheftDate(e.target.value)} className={`${inputCls} mt-1.5`} />
                   </label>
                 </div>
               </div>
@@ -409,11 +406,11 @@ export default function VeloxDashboard() {
               />
 
               <fieldset>
-                <legend className="font-mono text-[10px] tracking-[0.16em] uppercase text-dim mb-1.5">
-                  Fingerprint · {analyzed ? `${activeMarkers.length}/${markers.length} in query` : "not analyzed"}
+                <legend className={`${labelCls} mb-2`}>
+                  Fingerprint {analyzed ? `· ${activeMarkers.length} of ${markers.length} in query` : ""}
                 </legend>
                 {!analyzed && (
-                  <p className="border border-dashed border-rule p-3 text-xs text-dim">
+                  <p className="border border-dashed border-rule p-4 text-[15px] text-dim">
                     Vision AI reads the brand and markers from the photo when you run the scan.
                   </p>
                 )}
@@ -427,10 +424,10 @@ export default function VeloxDashboard() {
                           role="checkbox"
                           aria-checked={on}
                           onClick={() => toggleMarker(m.label)}
-                          className="flex w-full items-center gap-3 px-1 py-2 text-left font-mono text-xs hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-signal"
+                          className="flex min-h-12 w-full items-center gap-4 px-2 py-2 text-left text-base hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-bone"
                         >
                           <span
-                            className={`grid h-5 min-w-5 place-items-center text-[10px] font-bold ${
+                            className={`grid h-7 min-w-7 place-items-center font-mono text-sm font-bold ${
                               on ? "bg-signal text-desk" : "border border-dim/50 text-dim"
                             }`}
                           >
@@ -444,49 +441,138 @@ export default function VeloxDashboard() {
                 </ul>
               </fieldset>
             </div>
-          </aside>
+          </Zone>
 
-          {/* Right: radar + contacts + inspection */}
-          <main className="space-y-6 min-w-0">
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-              <section aria-label="Radar" className="self-start space-y-2">
-                <div role="group" aria-label="Radar mode" className="grid grid-cols-2">
-                  {(
-                    [
-                      { id: "matches", label: "Live matches" },
-                      { id: "hotspots", label: "Theft hotspots" },
-                    ] as const
-                  ).map((m, i) => {
-                    const on = mapMode === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setMapMode(m.id)}
-                        className={`border px-2 py-2 font-mono text-[10px] tracking-[0.16em] uppercase focus-visible:outline-2 focus-visible:outline-signal ${
-                          i > 0 ? "-ml-px" : ""
-                        } ${on ? "border-signal bg-signal text-desk font-bold" : "border-rule text-dim hover:text-bone"}`}
-                      >
-                        {m.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="v-brackets border border-rule bg-panel p-3">
-                  <Radar
-                    mode={mapMode}
-                    status={status}
-                    listings={results}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                    selectedHotspotId={selectedHotspotId}
-                    onSelectHotspot={setSelectedHotspotId}
-                    caseHotspotId={caseHotspot?.id ?? null}
-                  />
-                </div>
-              </section>
+          {/* 02 · Radar */}
+          <Zone n="02" title="Radar">
+            <div className="space-y-5">
+              <div role="group" aria-label="Radar mode" className="grid grid-cols-2">
+                {(
+                  [
+                    { id: "matches", label: "Live matches" },
+                    { id: "hotspots", label: "Theft hotspots" },
+                  ] as const
+                ).map((m, i) => {
+                  const on = mapMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setMapMode(m.id)}
+                      className={`h-12 border font-mono text-sm tracking-[0.08em] uppercase focus-visible:outline-2 focus-visible:outline-bone ${
+                        i > 0 ? "-ml-px" : ""
+                      } ${on ? "border-bone bg-bone font-bold text-desk" : "border-rule text-dim hover:text-bone"}`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
 
+              <div className="v-frame border border-rule bg-panel p-3">
+                <Radar
+                  mode={mapMode}
+                  status={status}
+                  listings={results}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  selectedHotspotId={selectedHotspotId}
+                  onSelectHotspot={setSelectedHotspotId}
+                  caseHotspotId={caseHotspot?.id ?? null}
+                />
+              </div>
+
+              {mapMode === "hotspots" ? (
+                <p className="text-[15px] leading-snug text-dim">
+                  Circle size shows thefts per year. Red marks the worst spots. Click one for details.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  <Button
+                    onClick={handleTriggerScan}
+                    disabled={!canScan}
+                    className="h-14 w-full rounded-none bg-bone font-mono text-base font-bold tracking-[0.1em] uppercase text-desk hover:bg-white"
+                  >
+                    {status === "scanning"
+                      ? "Sweeping feeds…"
+                      : status === "done"
+                        ? "Re-run sweep"
+                        : analyzed
+                          ? "Arm scan"
+                          : "Analyze photo + scan"}
+                  </Button>
+
+                  <details className="border border-rule bg-panel">
+                    <summary
+                      className={`cursor-pointer px-4 py-3 font-mono text-sm ${lastLog.startsWith("!") ? "text-alarm" : "text-dim"}`}
+                    >
+                      {lastLog || "> ready"}
+                      {status === "scanning" && <span className="v-blink">_</span>}
+                    </summary>
+                    <div className="space-y-0.5 border-t border-rule px-4 py-3 font-mono text-sm" role="log" aria-live="polite">
+                      {log.map((line, i) => (
+                        <p key={`${i}-${line}`} className={line.startsWith("!") ? "text-alarm" : "text-dim"}>
+                          {line}
+                        </p>
+                      ))}
+                    </div>
+                  </details>
+
+                  <div>
+                    <p className={`${labelCls} mb-2`}>Contacts, ranked by score</p>
+                    {results.length === 0 ? (
+                      <p className="border border-dashed border-rule p-4 text-[15px] text-dim">
+                        {status === "scanning"
+                          ? "Sweeping…"
+                          : status === "error"
+                            ? "The scan failed. Open the log above, then re-run."
+                            : "No scan yet. Arm the radar to sweep every feed within 30 km."}
+                      </p>
+                    ) : (
+                      <ol className="border-t border-rule">
+                        {results.map((r, i) => {
+                          const v = verdictFor(r.matchScore);
+                          const isSel = r.id === selectedId;
+                          return (
+                            <li key={r.id} className="border-b border-rule">
+                              <button
+                                type="button"
+                                aria-pressed={isSel}
+                                onClick={() => setSelectedId(r.id)}
+                                className={`grid w-full grid-cols-[2.5rem_5rem_1fr] items-center gap-3 border-l-2 px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-bone ${
+                                  isSel ? "border-bone bg-panel-2" : "border-transparent hover:bg-panel"
+                                }`}
+                              >
+                                <span className="font-mono text-base text-dim">#{i + 1}</span>
+                                <span
+                                  className={`font-display text-5xl font-black leading-none ${
+                                    v.tone === "alarm" ? "text-alarm" : v.tone === "signal" ? "text-signal" : "text-dim"
+                                  }`}
+                                >
+                                  {r.matchScore}
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block truncate text-lg text-bone">{r.title}</span>
+                                  <span className="block truncate text-sm text-dim">
+                                    {r.platform} · {r.distance} · {v.label}
+                                  </span>
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Zone>
+
+          {/* 03 · Inspection diff (or hotspot intel) */}
+          <div className="bg-desk lg:col-span-2 2xl:col-span-1">
+            <Zone n="03" title={mapMode === "matches" ? "Inspection" : "Hotspot intel"}>
               {mapMode === "hotspots" ? (
                 <HotspotPanel
                   selectedId={selectedHotspotId}
@@ -497,97 +583,26 @@ export default function VeloxDashboard() {
                     if (canScan) void handleTriggerScan();
                   }}
                 />
+              ) : selected ? (
+                <Inspection
+                  key={selected.id}
+                  listing={selected}
+                  referenceImage={refImage}
+                  referenceMarkers={activeMarkers}
+                  onExport={() => generatePoliceReport(selected)}
+                />
               ) : (
-              <section aria-label="Scan console" className="space-y-4 min-w-0">
-                <Button
-                  onClick={handleTriggerScan}
-                  disabled={!canScan}
-                  className="h-12 w-full rounded-none bg-signal text-desk hover:bg-bone font-mono text-xs font-bold tracking-[0.22em] uppercase"
-                >
-                  {status === "scanning" ? "Sweeping feeds…" : status === "done" ? "Re-run sweep" : analyzed ? "Arm scan" : "Analyze photo + scan"}
-                </Button>
-
-                <div
-                  className="border border-rule bg-desk p-3 font-mono text-[11px] leading-relaxed h-[9.5rem] overflow-hidden flex flex-col justify-end"
-                  role="log"
-                  aria-live="polite"
-                >
-                  {log.map((line, i) => (
-                    <p
-                      key={`${i}-${line}`}
-                      className={line.startsWith("!") ? "text-alarm" : i === log.length - 1 ? "text-signal" : "text-dim"}
-                    >
-                      {line}
-                      {i === log.length - 1 && status === "scanning" && <span className="v-blink">_</span>}
+                <div className="grid min-h-[28rem] place-items-center border border-dashed border-rule p-8 text-center">
+                  <div>
+                    <p className="font-display text-4xl font-extrabold uppercase text-bone">Nothing to compare yet</p>
+                    <p className="mx-auto mt-3 max-w-md text-lg text-dim">
+                      Run the scan. The best match opens here, side by side with your bike, one marker at a time.
                     </p>
-                  ))}
+                  </div>
                 </div>
-
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.16em] uppercase text-dim mb-1.5">
-                    Contacts · ranked by score
-                  </p>
-                  {results.length === 0 ? (
-                    <p className="border border-dashed border-rule p-4 text-xs text-dim">
-                      {status === "scanning"
-                        ? "Sweeping…"
-                        : status === "error"
-                          ? "The scan failed. Check the console and re-run."
-                          : "No scan run yet. Arm the radar to sweep every feed within 30 km."}
-                    </p>
-                  ) : (
-                    <ol className="border-t border-rule">
-                      {results.map((r, i) => {
-                        const v = verdictFor(r.matchScore);
-                        const isSel = r.id === selectedId;
-                        return (
-                          <li key={r.id} className="border-b border-rule">
-                            <button
-                              type="button"
-                              aria-pressed={isSel}
-                              onClick={() => setSelectedId(r.id)}
-                              className={`grid w-full grid-cols-[2rem_3.5rem_1fr_auto] items-center gap-3 border-l-2 px-2 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-signal ${
-                                isSel ? "border-signal bg-panel-2" : "border-transparent hover:bg-panel"
-                              }`}
-                            >
-                              <span className="font-mono text-[10px] text-dim">#{i + 1}</span>
-                              <span
-                                className={`font-display text-3xl font-black leading-none ${
-                                  v.tone === "alarm" ? "text-alarm" : v.tone === "signal" ? "text-signal" : "text-dim"
-                                }`}
-                              >
-                                {r.matchScore}
-                              </span>
-                              <span className="min-w-0">
-                                <span className="block truncate text-sm">{r.title}</span>
-                                <span className="block truncate font-mono text-[10px] text-dim">
-                                  {r.platform} · {r.distance} · {r.postedTime}
-                                </span>
-                              </span>
-                              <span className="hidden sm:block font-mono text-[10px] tracking-[0.14em] text-dim">
-                                {v.label}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  )}
-                </div>
-              </section>
               )}
-            </div>
-
-            {mapMode === "matches" && selected && (
-              <Inspection
-                key={selected.id}
-                listing={selected}
-                referenceImage={refImage}
-                referenceMarkers={activeMarkers}
-                onExport={() => generatePoliceReport(selected)}
-              />
-            )}
-          </main>
+            </Zone>
+          </div>
         </div>
       </div>
     </div>

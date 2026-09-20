@@ -22,7 +22,7 @@ Look at the photo and report only what is visibly there.
 - brand/model: read from decals or logos. If nothing is legible, brand is "Unknown" (never guess from frame shape alone). model may be "Unknown".
 - markers: 3 to 6 distinctive, hard-to-replicate features a thief would struggle to remove: decals, stickers, stripes, scratches or dents, unusual saddle or grips, bar tape, racks, crates, locks, lights, custom parts. Skip generic parts (wheels, plain frame).
 - label: 2 to 5 English words, "colour/material + component", e.g. "Brown leather saddle", "Orange top-tube stripe".
-- x and y: the centre of the feature as a percentage (0-100) of image width and height, measured from the top-left corner.
+- x and y: the centre of the feature on a normalized 0-1000 scale, where (0,0) is the top-left corner of the image and (1000,1000) is the bottom-right. Example: a feature in the exact middle is x=500, y=500.
 - Do not invent features that are not visible. Fewer markers is better than a guess.`;
 
 const SCHEMA = {
@@ -56,8 +56,9 @@ const DEMO_RESULT: Omit<AnalyzeResponse, "meta"> = {
   bikeType: "Fixed-gear road bike",
   markers: [
     { label: "Brown leather saddle", x: 35, y: 30 },
-    { label: "Orange top-tube stripe", x: 54, y: 41 },
     { label: "Brown leather bar tape", x: 67, y: 31 },
+    { label: "Orange top-tube stripe", x: 54, y: 41 },
+    { label: "Orange seat-tube stripe", x: 41, y: 57 },
     { label: "Peugeot down-tube decal", x: 54, y: 56 },
   ],
 };
@@ -114,7 +115,8 @@ async function fetchImage(url: string, signal: AbortSignal): Promise<InlineImage
   return { mimeType, data: buf.toString("base64") };
 }
 
-const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
+// Gemini locates things on a 0-1000 normalized grid; the UI wants 0-100 percent.
+const toPercent = (n: number) => Math.min(100, Math.max(0, Math.round(n / 10)));
 
 async function analyzeWithGemini(
   image: InlineImage,
@@ -149,8 +151,12 @@ async function analyzeWithGemini(
 
   const markers: MarkerPoint[] = parsed.markers
     .filter((m) => typeof m.label === "string" && m.label.trim())
-    .map((m) => ({ label: m.label.trim(), x: clamp(Number(m.x)), y: clamp(Number(m.y)) }));
+    .map((m) => ({ label: m.label.trim(), x: toPercent(Number(m.x)), y: toPercent(Number(m.y)) }));
   if (markers.length === 0) throw new Error("Gemini found no markers");
+  // Stacked pins mean the model ignored the coordinate scale: better the demo fallback than a broken overlay.
+  if (markers.length > 1 && new Set(markers.map((m) => `${m.x},${m.y}`)).size < 2) {
+    throw new Error("Gemini coordinates collapsed to a single point");
+  }
 
   return {
     brand: parsed.brand || "Unknown",

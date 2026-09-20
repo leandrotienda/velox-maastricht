@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { MarkerPoint, ScanListing } from "@/lib/scan-types";
 import { verdictFor } from "./radar";
+import { labelCls } from "./zone";
 
 interface PaneProps {
   tag: string;
@@ -16,15 +17,14 @@ interface PaneProps {
 
 function Pane({ tag, caption, src, alt, pins, activeN, onActive }: PaneProps) {
   return (
-    <figure className="v-brackets bg-desk border border-rule">
-      <figcaption className="flex items-center justify-between px-3 py-1.5 border-b border-rule font-mono text-[10px] tracking-[0.14em] uppercase">
-        <span className="text-signal">{tag}</span>
-        <span className="text-dim truncate ml-3">{caption}</span>
+    <figure className="v-frame border border-rule bg-panel">
+      <figcaption className="flex items-baseline justify-between gap-2 border-b border-rule px-3 py-2">
+        <span className="font-mono text-sm font-bold tracking-[0.08em] uppercase text-bone">{tag}</span>
+        <span className="truncate text-sm text-dim">{caption}</span>
       </figcaption>
       <div className="relative aspect-[3/2] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-desk/10" />
+        <img src={src} alt={alt} className="absolute inset-0 h-full w-full object-cover" />
         {pins.map(({ n, point, confirmed }) => {
           const active = activeN === n;
           const color = confirmed ? "var(--color-signal)" : "var(--color-alarm)";
@@ -40,20 +40,14 @@ function Pane({ tag, caption, src, alt, pins, activeN, onActive }: PaneProps) {
               className="absolute -translate-x-1/2 -translate-y-1/2 outline-none"
               style={{ left: `${point.x}%`, top: `${point.y}%` }}
             >
-              {active && confirmed && (
-                <span
-                  className="absolute inset-0 -m-2 border animate-ping"
-                  style={{ borderColor: color }}
-                />
-              )}
               <span
-                className={`relative block h-7 w-7 border-2 transition-transform ${
+                className={`relative block h-8 w-8 border-2 bg-desk/30 transition-transform ${
                   confirmed ? "" : "border-dashed"
-                } ${active ? "scale-125 bg-desk/40" : ""}`}
+                } ${active ? "scale-125" : ""}`}
                 style={{ borderColor: color }}
               >
                 <span
-                  className="absolute -top-2.5 -left-2.5 h-5 min-w-5 px-1 grid place-items-center font-mono text-[10px] font-bold text-desk"
+                  className="absolute -left-3 -top-3 grid h-6 min-w-6 place-items-center px-1 font-mono text-sm font-bold text-desk"
                   style={{ background: color }}
                 >
                   {n}
@@ -89,54 +83,51 @@ export function Inspection({ listing, referenceImage, referenceMarkers, onExport
   const listingPins = rows.flatMap((r) => (r.found ? [{ n: r.n, point: r.found, confirmed: true }] : []));
 
   const bars = [
-    { k: "BRAND", v: listing.breakdown.brand, max: 20 },
-    { k: "GEO", v: listing.breakdown.geo, max: 15 },
-    { k: "MARKERS", v: listing.breakdown.markers, max: 65 },
+    { k: "Brand", v: listing.breakdown.brand, max: 20 },
+    { k: "Distance", v: listing.breakdown.geo, max: 15 },
+    { k: "Markers", v: listing.breakdown.markers, max: 65 },
   ];
 
   const scoreColor =
     verdict.tone === "alarm" ? "text-alarm" : verdict.tone === "signal" ? "text-signal" : "text-dim";
 
   return (
-    <section aria-labelledby="inspection-title" className="border border-rule bg-panel">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-rule p-4 md:p-5">
+    <div>
+      {/* the headline number: readable from the back of the room */}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-dim">
-            Visual inspection · {listing.id} · {listing.platform}
+          <p className={labelCls}>
+            {listing.platform} · {listing.id}
           </p>
-          <h2
-            id="inspection-title"
-            className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-wide text-bone truncate"
-          >
+          <h3 className="mt-1 font-display text-3xl font-extrabold uppercase leading-tight tracking-wide text-bone md:text-4xl">
             {listing.title}
-          </h2>
-          <p className="font-mono text-[11px] text-dim mt-1">
-            {listing.sellerName} · {listing.location} · {listing.distance} · {listing.price} · listed {listing.postedTime}
+          </h3>
+          <p className="mt-1 text-base text-dim">
+            {listing.sellerName} · {listing.location} · {listing.distance} · {listing.price} · {listing.postedTime}
           </p>
         </div>
-
         <div className="text-right">
-          <div className={`font-display font-black leading-none text-6xl md:text-7xl ${scoreColor}`}>
+          <div className={`font-display text-8xl font-black leading-[0.8] md:text-9xl ${scoreColor}`}>
             {listing.matchScore}
-            <span className="text-2xl align-top ml-0.5">%</span>
+            <span className="ml-1 align-top text-4xl">%</span>
           </div>
-          <div className={`font-mono text-[10px] tracking-[0.2em] ${scoreColor}`}>{verdict.label}</div>
+          <div className={`mt-2 font-mono text-base font-bold tracking-[0.12em] ${scoreColor}`}>{verdict.label}</div>
         </div>
-      </header>
+      </div>
 
-      <div className="grid md:grid-cols-2 gap-4 p-4 md:p-5">
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
         <Pane
-          tag="A · Owner reference"
-          caption={`${referenceMarkers.length} markers on file`}
+          tag="A · Owner"
+          caption={`${referenceMarkers.length} markers`}
           src={referenceImage}
-          alt="Reference photo of the stolen bike with marker points"
+          alt="Owner reference photo with marker points"
           pins={refPins}
           activeN={activeN}
           onActive={setActiveN}
         />
         <Pane
-          tag="B · Listing photo"
-          caption={`${confirmedCount}/${referenceMarkers.length} markers confirmed`}
+          tag="B · Listing"
+          caption={`${confirmedCount} of ${referenceMarkers.length} confirmed`}
           src={listing.image}
           alt={`Listing photo: ${listing.title}`}
           pins={listingPins}
@@ -145,68 +136,66 @@ export function Inspection({ listing, referenceImage, referenceMarkers, onExport
         />
       </div>
 
-      <div className="grid md:grid-cols-[1fr_260px] gap-x-8 gap-y-5 px-4 md:px-5 pb-4 md:pb-5">
-        <ol className="border-t border-rule">
+      <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[1fr_260px]">
+        <ol className="self-start border-t border-rule">
           {rows.map(({ n, ref, found }) => (
             <li
               key={ref.label}
               onMouseEnter={() => setActiveN(n)}
               onMouseLeave={() => setActiveN(null)}
-              className={`flex items-center gap-3 border-b border-rule px-1 py-2 font-mono text-xs transition-colors ${
+              className={`flex items-center gap-4 border-b border-rule px-2 py-3 text-base transition-colors ${
                 activeN === n ? "bg-panel-2" : ""
               }`}
             >
               <span
-                className={`grid place-items-center h-5 min-w-5 text-[10px] font-bold text-desk ${
+                className={`grid h-7 min-w-7 place-items-center font-mono text-sm font-bold text-desk ${
                   found ? "bg-signal" : "bg-alarm"
                 }`}
               >
                 {n}
               </span>
               <span className={found ? "text-bone" : "text-dim"}>{ref.label}</span>
-              <span className={`ml-auto tracking-[0.14em] text-[10px] ${found ? "text-signal" : "text-alarm"}`}>
+              <span className={`ml-auto font-mono text-sm tracking-[0.06em] ${found ? "text-signal" : "text-alarm"}`}>
                 {found ? "CONFIRMED" : "NOT VISIBLE"}
               </span>
             </li>
           ))}
         </ol>
 
-        <div className="space-y-3">
-          <div>
-            <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-dim mb-2">Score build-up</p>
-            <div className="space-y-2">
-              {bars.map((b) => (
-                <div key={b.k} className="font-mono text-[10px]">
-                  <div className="flex justify-between text-dim">
-                    <span>{b.k}</span>
-                    <span className="text-bone">
-                      {b.v}/{b.max}
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-rule">
-                    <div className="h-full bg-signal" style={{ width: `${(b.v / b.max) * 100}%` }} />
-                  </div>
+        <div className="space-y-5">
+          <div className="space-y-3">
+            <p className={labelCls}>Score build-up</p>
+            {bars.map((b) => (
+              <div key={b.k}>
+                <div className="flex justify-between text-[15px]">
+                  <span className="text-dim">{b.k}</span>
+                  <span className="font-mono text-bone">
+                    {b.v}/{b.max}
+                  </span>
                 </div>
-              ))}
-            </div>
+                <div className="mt-1 h-2 bg-rule">
+                  <div className="h-full bg-bone" style={{ width: `${(b.v / b.max) * 100}%` }} />
+                </div>
+              </div>
+            ))}
           </div>
 
-          {listing.unconfirmedMarkers.length > 0 && listing.matchScore >= 40 && (
-            <p className="border-l-2 border-alarm pl-3 text-xs text-bone/80 leading-snug">
-              Ask the seller for a photo of the bottom bracket. A matching frame number is the only proof the
-              police will accept.
+          {listing.matchScore >= 40 && (
+            <p className="border-l-2 border-alarm pl-3 text-[15px] leading-snug text-bone/90">
+              Photos can match by chance. Ask the seller for a photo of the bottom bracket: a matching frame
+              number is the only proof the police will accept.
             </p>
           )}
 
           <button
             type="button"
             onClick={onExport}
-            className="w-full bg-signal text-desk font-mono text-xs font-bold tracking-[0.16em] uppercase py-3 px-4 hover:bg-bone focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal transition-colors"
+            className="h-14 w-full bg-bone font-mono text-base font-bold tracking-[0.1em] uppercase text-desk transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone"
           >
-            Export police dossier ↓
+            Export dossier ↓
           </button>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

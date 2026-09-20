@@ -86,8 +86,8 @@ export function Radar({
     >
       <defs>
         <linearGradient id="v-wedge" gradientUnits="userSpaceOnUse" x1="65" y1="87" x2="200" y2="24">
-          <stop offset="0" stopColor="#ffd60a" stopOpacity="0" />
-          <stop offset="1" stopColor="#ffd60a" stopOpacity="0.38" />
+          <stop offset="0" stopColor="#ebe8dc" stopOpacity="0" />
+          <stop offset="1" stopColor="#ebe8dc" stopOpacity="0.22" />
         </linearGradient>
         <clipPath id="v-disc">
           <circle cx={CX} cy={CY} r={R_MAX} />
@@ -110,8 +110,8 @@ export function Radar({
           />
           <text
             x={CX + 3}
-            y={CY - (km / scale.maxKm) * R_MAX + 10}
-            fontSize="8"
+            y={CY - (km / scale.maxKm) * R_MAX + 13}
+            fontSize="11"
             fill="var(--color-dim)"
             className="font-mono"
           >
@@ -126,11 +126,11 @@ export function Radar({
         <line x1={CX - R_MAX} y1={CY} x2={CX + R_MAX} y2={CY} />
         <line x1={CX} y1={CY - R_MAX} x2={CX} y2={CY + R_MAX} />
       </g>
-      <g fill="var(--color-dim)" fontSize="9" textAnchor="middle" className="font-mono">
-        <text x={CX} y={14}>N</text>
-        <text x={CX} y={394}>S</text>
-        <text x={8} y={CY + 3}>W</text>
-        <text x={392} y={CY + 3}>E</text>
+      <g fill="var(--color-dim)" fontSize="13" textAnchor="middle" className="font-mono">
+        <text x={CX} y={15}>N</text>
+        <text x={CX} y={395}>S</text>
+        <text x={9} y={CY + 4}>W</text>
+        <text x={391} y={CY + 4}>E</text>
       </g>
 
       {/* sweep */}
@@ -138,7 +138,7 @@ export function Radar({
         <g clipPath="url(#v-disc)">
           <g className={`v-sweep ${scanning ? "" : "v-sweep-idle"}`}>
             <path d={`M${CX} ${CY} L65.2 86.9 A${R_MAX} ${R_MAX} 0 0 1 ${CX} ${CY - R_MAX} Z`} fill="url(#v-wedge)" />
-            <line x1={CX} y1={CY} x2={CX} y2={CY - R_MAX} stroke="var(--color-signal)" strokeWidth="1.5" />
+            <line x1={CX} y1={CY} x2={CX} y2={CY - R_MAX} stroke="var(--color-bone)" strokeOpacity="0.7" strokeWidth="1.5" />
           </g>
         </g>
       )}
@@ -153,7 +153,7 @@ export function Radar({
           transform={`rotate(45 ${CX} ${CY})`}
           fill="var(--color-bone)"
         />
-        <text x={CX + 9} y={CY + 16} fontSize="8" fill="var(--color-bone)" className="font-mono">
+        <text x={CX + 9} y={CY + 19} fontSize="11" fill="var(--color-bone)" className="font-mono">
           {mode === "hotspots" ? "MARKT" : "MAASTRICHT"}
         </text>
       </g>
@@ -180,11 +180,11 @@ export function Radar({
               <circle cx={x} cy={y} r="16" fill="transparent" />
               <g className="v-blip" style={{ animationDelay: `${i * 0.28}s` }}>
                 {tone === "alarm" && (
-                  <circle className="v-ring" cx={x} cy={y} r="6" fill="none" stroke={color} strokeWidth="1.5" />
+                  <circle className="v-ring" cx={x} cy={y} r="9" fill="none" stroke={color} strokeWidth="2" />
                 )}
-                <circle cx={x} cy={y} r="5" fill={tone === "dim" ? "none" : color} stroke={color} strokeWidth="1.5" />
+                <circle cx={x} cy={y} r="8" fill={tone === "dim" ? "none" : color} stroke={color} strokeWidth="2" />
                 {selected && (
-                  <rect x={x - 11} y={y - 11} width="22" height="22" fill="none" stroke="var(--color-bone)" strokeWidth="1.5" />
+                  <rect x={x - 14} y={y - 14} width="28" height="28" fill="none" stroke="var(--color-bone)" strokeWidth="2" />
                 )}
                 <rect
                   className="v-focus opacity-0"
@@ -197,10 +197,10 @@ export function Radar({
                   strokeDasharray="3 3"
                 />
                 <text
-                  x={x + (x > CX + 90 ? -12 : 12)}
-                  y={y + 3}
+                  x={x + (x > CX + 90 ? -18 : 18)}
+                  y={y + 5}
                   textAnchor={x > CX + 90 ? "end" : "start"}
-                  fontSize="10"
+                  fontSize="16"
                   fontWeight="700"
                   fill={color}
                   className="font-mono"
@@ -263,7 +263,7 @@ export function Radar({
                   x={x + (flip ? -(r + 6) : r + 6)}
                   y={y + 3}
                   textAnchor={flip ? "end" : "start"}
-                  fontSize="9"
+                  fontSize="12"
                   fontWeight="700"
                   fill={isCase ? "var(--color-bone)" : color}
                   className="font-mono"

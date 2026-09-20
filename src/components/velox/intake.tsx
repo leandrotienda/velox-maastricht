@@ -17,25 +17,21 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const btn =
-  "border border-rule px-3 py-2 font-mono text-[10px] tracking-[0.16em] uppercase text-dim hover:border-signal hover:text-signal focus-visible:outline-2 focus-visible:outline-signal disabled:opacity-40 disabled:pointer-events-none";
+  "border border-rule px-4 py-3 font-mono text-sm tracking-[0.06em] uppercase text-bone/80 hover:border-bone hover:text-bone focus-visible:outline-2 focus-visible:outline-bone disabled:opacity-40 disabled:pointer-events-none";
 
 function Extraction({ x }: { x: IntakeExtraction }) {
   return (
-    <div className="border border-rule bg-desk p-3">
-      <p className="font-mono text-[10px] tracking-[0.16em] uppercase text-signal mb-2">
-        Extracted · applied to case
-      </p>
-      <dl className="grid grid-cols-[5.5rem_1fr] gap-y-1 font-mono text-[11px]">
+    <div className="border border-rule bg-panel p-4">
+      <p className="mb-3 font-mono text-sm tracking-[0.08em] uppercase text-bone">Extracted and applied to case</p>
+      <dl className="grid grid-cols-[6.5rem_1fr] gap-y-1.5 text-[15px]">
         {x.fields.map((f) => (
           <div key={f.k} className="contents">
             <dt className="text-dim">{f.k}</dt>
-            <dd className="text-bone break-words">{f.v}</dd>
+            <dd className="break-words text-bone">{f.v}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 font-mono text-[9px] tracking-[0.14em] uppercase text-dim">
-        Simulated extraction · demo data
-      </p>
+      <p className="mt-3 text-xs text-dim">Simulated extraction, demo data</p>
     </div>
   );
 }
@@ -70,7 +66,7 @@ export function Intake({ photoName, onPhoto, onExtracted }: IntakeProps) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div role="tablist" aria-label="Case intake" className="grid grid-cols-3">
         {TABS.map((t, i) => {
           const on = tab === t.id;
@@ -82,9 +78,9 @@ export function Intake({ photoName, onPhoto, onExtracted }: IntakeProps) {
               aria-selected={on}
               aria-controls={`intake-${t.id}`}
               onClick={() => setTab(t.id)}
-              className={`border px-2 py-2 font-mono text-[10px] tracking-[0.16em] uppercase focus-visible:outline-2 focus-visible:outline-signal ${
+              className={`h-12 border font-mono text-sm tracking-[0.08em] uppercase focus-visible:outline-2 focus-visible:outline-bone ${
                 i > 0 ? "-ml-px" : ""
-              } ${on ? "border-signal bg-signal text-desk font-bold" : "border-rule text-dim hover:text-bone"}`}
+              } ${on ? "border-bone bg-bone font-bold text-desk" : "border-rule text-dim hover:text-bone"}`}
             >
               {t.label}
             </button>
@@ -94,8 +90,8 @@ export function Intake({ photoName, onPhoto, onExtracted }: IntakeProps) {
 
       <div role="tabpanel" id={`intake-${tab}`} className="space-y-3">
         {tab === "photo" && (
-          <label className={`${btn} block cursor-pointer text-center focus-within:border-signal`}>
-            {photoName ? `Photo: ${photoName}` : "Upload your bike photo"}
+          <label className={`${btn} block cursor-pointer text-center focus-within:border-bone`}>
+            {photoName ? `Photo: ${photoName}` : "Upload your own photo"}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
@@ -107,8 +103,8 @@ export function Intake({ photoName, onPhoto, onExtracted }: IntakeProps) {
 
         {tab === "receipt" && (
           <>
-            <div className="grid grid-cols-2 gap-2">
-              <label className={`${btn} cursor-pointer text-center focus-within:border-signal`}>
+            <div className="grid grid-cols-2 gap-3">
+              <label className={`${btn} cursor-pointer text-center focus-within:border-bone`}>
                 Upload PDF
                 <input
                   type="file"
@@ -127,7 +123,7 @@ export function Intake({ photoName, onPhoto, onExtracted }: IntakeProps) {
               </button>
             </div>
             {working === "receipt" && (
-              <p className="font-mono text-[11px] text-signal">
+              <p className="text-[15px] text-bone">
                 Reading document<span className="v-blink">_</span>
               </p>
             )}
@@ -141,16 +137,16 @@ export function Intake({ photoName, onPhoto, onExtracted }: IntakeProps) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={4}
-              placeholder="Describe the theft in your own words (Dutch or English)"
-              className="w-full resize-none rounded-none border border-rule bg-desk p-2 font-mono text-xs text-bone placeholder:text-dim focus-visible:border-signal focus-visible:outline-none"
+              placeholder="Describe the theft in your own words, Dutch or English"
+              className="w-full resize-none rounded-none border border-rule bg-panel p-3 text-[15px] leading-relaxed text-bone placeholder:text-dim focus-visible:border-bone focus-visible:outline-none"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
               <button type="button" className={btn} onClick={() => setText(CHAT_EXAMPLE)}>
                 Insert example
               </button>
               <button
                 type="button"
-                className={`${btn} ${text.trim() ? "border-signal text-signal" : ""}`}
+                className={`${btn} ${text.trim() ? "border-bone text-bone" : ""}`}
                 disabled={!text.trim() || working !== null}
                 onClick={() => void runChat()}
               >
@@ -158,7 +154,7 @@ export function Intake({ photoName, onPhoto, onExtracted }: IntakeProps) {
               </button>
             </div>
             {working === "chat" && (
-              <p className="font-mono text-[11px] text-signal">
+              <p className="text-[15px] text-bone">
                 Parsing report<span className="v-blink">_</span>
               </p>
             )}

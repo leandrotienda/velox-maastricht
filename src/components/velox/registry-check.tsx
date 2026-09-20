@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { DEMO_FRAME_NUMBER, type RegistryResult } from "@/lib/mock-intake";
+import { labelCls } from "./zone";
 
 interface RegistryCheckProps {
   frameNumber: string;
@@ -13,21 +14,21 @@ interface RegistryCheckProps {
 
 export function RegistryCheck({ frameNumber, onFrameChange, checking, result, onCheck }: RegistryCheckProps) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="flex items-baseline justify-between">
-        <label htmlFor="frame-number" className="font-mono text-[10px] tracking-[0.16em] uppercase text-dim">
-          Frame number · register check
+        <label htmlFor="frame-number" className={labelCls}>
+          Frame number
         </label>
         <button
           type="button"
           onClick={() => onFrameChange(DEMO_FRAME_NUMBER)}
-          className="font-mono text-[9px] tracking-[0.14em] uppercase text-dim underline-offset-2 hover:text-signal hover:underline focus-visible:outline-2 focus-visible:outline-signal"
+          className="text-sm text-dim underline underline-offset-4 hover:text-bone focus-visible:outline-2 focus-visible:outline-bone"
         >
-          use demo no.
+          use demo number
         </button>
       </div>
 
-      <div className="grid grid-cols-[1fr_auto] gap-2">
+      <div className="grid grid-cols-[1fr_auto] gap-3">
         <Input
           id="frame-number"
           value={frameNumber}
@@ -35,53 +36,49 @@ export function RegistryCheck({ frameNumber, onFrameChange, checking, result, on
           onKeyDown={(e) => e.key === "Enter" && frameNumber.trim() && !checking && onCheck()}
           placeholder={DEMO_FRAME_NUMBER}
           spellCheck={false}
-          className="rounded-none bg-desk border-rule text-bone font-mono text-xs h-9 tracking-[0.1em] focus-visible:border-signal focus-visible:ring-signal/30"
+          className="h-12 rounded-none border-rule bg-panel font-mono text-base tracking-[0.08em] text-bone focus-visible:border-bone focus-visible:ring-bone/20"
         />
         <button
           type="button"
           onClick={onCheck}
           disabled={!frameNumber.trim() || checking}
-          className="h-9 border border-signal px-3 font-mono text-[10px] font-bold tracking-[0.16em] uppercase text-signal hover:bg-signal hover:text-desk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:opacity-40 disabled:pointer-events-none"
+          className="h-12 border border-bone px-5 font-mono text-sm font-bold tracking-[0.08em] uppercase text-bone hover:bg-bone hover:text-desk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone disabled:pointer-events-none disabled:opacity-40"
         >
           Check
         </button>
       </div>
 
       {checking && (
-        <p className="font-mono text-[11px] text-signal" role="status">
+        <p className="text-[15px] text-bone" role="status">
           Querying national register<span className="v-blink">_</span>
         </p>
       )}
 
       {result?.status === "verified" && !checking && (
-        <div
-          role="status"
-          className="border-2 border-alarm p-1 -rotate-1 text-alarm"
-          aria-label="Verified stolen"
-        >
-          <div className="border border-alarm px-3 py-2">
-            <p className="font-mono text-[9px] tracking-[0.2em] uppercase">National register · lookup result</p>
-            <p className="font-display font-black uppercase text-3xl leading-none tracking-wide my-1">
+        <div role="status" aria-label="Verified stolen" className="-rotate-1 border-2 border-alarm p-1 text-alarm">
+          <div className="border border-alarm px-4 py-3">
+            <p className="font-mono text-xs tracking-[0.16em] uppercase">National register lookup</p>
+            <p className="my-1 font-display text-5xl font-black uppercase leading-none tracking-wide">
               Verified stolen
             </p>
-            <p className="font-mono text-[10px] text-bone leading-relaxed">
+            <p className="text-[15px] leading-relaxed text-bone">
               Frame {frameNumber}
               <br />
               Ref {result.ref}
               <br />
-              Reported {result.reportedAt} · {result.office}
+              Reported {result.reportedAt}, {result.office}
             </p>
-            <p className="mt-2 border-t border-alarm/50 pt-1 font-mono text-[9px] tracking-[0.16em] uppercase">
-              Simulated lookup · demo data
+            <p className="mt-2 border-t border-alarm/50 pt-2 font-mono text-xs tracking-[0.12em] uppercase">
+              Simulated lookup, demo data
             </p>
           </div>
         </div>
       )}
 
       {result?.status === "no_record" && !checking && (
-        <div role="status" className="border border-dashed border-dim p-3 font-mono text-[11px] text-dim">
-          <p className="tracking-[0.16em] uppercase text-bone">No record found</p>
-          <p>Frame {frameNumber} is not in the register. Simulated lookup · demo data.</p>
+        <div role="status" className="border border-dashed border-dim p-4 text-[15px] text-dim">
+          <p className="font-mono text-sm tracking-[0.08em] uppercase text-bone">No record found</p>
+          <p className="mt-1">Frame {frameNumber} is not in the register. Simulated lookup, demo data.</p>
         </div>
       )}
     </div>

@@ -149,34 +149,29 @@
   background-size: 32px 32px;
 }
 
-/* Corner brackets, like a viewfinder / evidence tag. */
-.v-brackets {
+/* Viewfinder corner marks on all four corners. Colour via --c. */
+.v-frame {
+  --c: rgb(235 232 220 / 0.55);
   position: relative;
 }
-.v-brackets::before,
-.v-brackets::after {
+.v-frame::before {
   content: "";
   position: absolute;
-  width: 14px;
-  height: 14px;
+  inset: -1px;
   pointer-events: none;
-  border-color: var(--color-signal);
+  z-index: 2;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 20px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 2px 20px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 20px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 2px 20px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 20px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 2px 20px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 20px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 2px 20px no-repeat;
 }
-.v-brackets::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid;
-  border-left: 2px solid;
-}
-.v-brackets::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 2px solid;
-  border-right: 2px solid;
-}
-.v-brackets-alarm::before,
-.v-brackets-alarm::after {
-  border-color: var(--color-alarm);
+.v-frame-alarm {
+  --c: var(--color-alarm);
 }
 
 @keyframes v-sweep {
