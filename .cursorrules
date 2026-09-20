@@ -1,0 +1,15 @@
+You are an expert fullstack TypeScript engineer building "Velox Maastricht", an autonomous stolen bike recovery dashboard.
+
+Tech Stack:
+- Next.js 15 (App Router), Tailwind CSS v4, TypeScript, shadcn/ui, Lucide Icons, jsPDF.
+
+Project Core Objectives:
+1. Input: User uploads bike image & marks brand, color, location, and theft date.
+2. Feature Extractor: Vision model extracts unique markers (frame scratches, distinct stickers, custom saddle, lock mounts) into structured JSON.
+3. Matcher: Compares local marketplace listings (Marktplaats.nl, Kleinanzeigen) against features, outputs a confidence score (0-100%).
+4. Action Output: Side-by-side visual diff, ready-to-use buyer inquiry draft, and a 1-click "Download Police Evidence Dossier" using jsPDF.
+
+Design Guidelines:
+- Modern dark/slate aesthetic with clean enterprise feel.
+- Clear status indicators: Emerald (Safe/Active), Amber (Scanning), Rose (High Match Alert).
+- Clean code in src/components and src/app.
