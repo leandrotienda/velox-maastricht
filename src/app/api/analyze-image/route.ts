@@ -73,6 +73,10 @@ type Input =
   | { kind: "url"; url: string }
   | { kind: "error"; error: string };
 
+/** Only the demo photo may fall back to the demo result. A visitor's own photo gets an honest error instead. */
+const DEMO_PHOTO_ID = "photo-1485965120184-e220f721d03e";
+const isDemoPhoto = (input: Input) => input.kind === "url" && new URL(input.url).pathname.includes(DEMO_PHOTO_ID);
+
 const badRequest = (error: string) => NextResponse.json<ScanError>({ error }, { status: 400 });
 
 /** Accepts multipart form (`image` file) or JSON `{ imageUrl }`. */
@@ -220,7 +224,14 @@ export async function POST(req: Request) {
   if (input.kind === "error") return badRequest(input.error);
 
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return demoFallback("GEMINI_API_KEY is not set", started);
+  const isDemo = isDemoPhoto(input);
+  if (!apiKey) {
+    if (isDemo) return demoFallback("GEMINI_API_KEY is not set", started);
+    return NextResponse.json<ScanError>(
+      { error: "Reading your own photo needs a GEMINI_API_KEY. See the README." },
+      { status: 503 }
+    );
+  }
 
   const signal = AbortSignal.timeout(GEMINI_TIMEOUT_MS);
   try {
@@ -233,6 +244,12 @@ export async function POST(req: Request) {
     );
     return NextResponse.json<AnalyzeResponse>(result);
   } catch (err) {
-    return demoFallback(err instanceof Error ? err.message.slice(0, 300) : "unknown error", started);
+    const reason = err instanceof Error ? err.message.slice(0, 300) : "unknown error";
+    if (isDemo) return demoFallback(reason, started);
+    console.warn(`[analyze-image] ${reason}`);
+    return NextResponse.json<ScanError>(
+      { error: "The photo could not be read. Please try again or use another photo." },
+      { status: 502 }
+    );
   }
 }

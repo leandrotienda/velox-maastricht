@@ -58,7 +58,7 @@ Verdicts: **HIGH CONFIDENCE** at 75 or above, **POSSIBLE** at 40 or above, other
 
 **Marker matching** compares free-text labels from the vision model. It folds bike-part synonyms (tape, wrap and grips all count as handlebars; decal, sticker and logo are the same; saddle and seat) and needs at least 40% word overlap. Sharing only a colour or the word "frame" never counts as a match.
 
-**Stage-safe fallback.** The vision endpoint has one hard 6-second deadline covering the image download, the Gemini call and one retry (503 and 429 only). If the key is missing, the call fails or times out, the endpoint does not return a 500. It logs a warning and returns the stable Peugeot demo markers. The scan log shows `demo-fallback` whenever that happens, so it is never hidden.
+**Fallback for the demo photo only.** The vision endpoint has one hard 6-second deadline covering the image download, the Gemini call and one retry (503 and 429 only). If the key is missing or the call fails, the demo photo still works: the endpoint returns its stored markers, and the scan log shows `demo-fallback`. Your own photo never gets a made-up result. You see an error message instead.
 
 ## Project structure
 

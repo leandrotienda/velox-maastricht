@@ -93,7 +93,7 @@ export default function VeloxDashboard() {
     e.target.value = "";
   };
 
-  /** One Claude vision call: uploaded file, or the demo photo by URL. */
+  /** One vision call: uploaded file, or the demo photo by URL. */
   const analyzePhoto = async (): Promise<AnalyzeResponse> => {
     const res = refFile
       ? await fetch("/api/analyze-image", {
@@ -215,7 +215,7 @@ export default function VeloxDashboard() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(20);
     doc.setTextColor(20, 30, 60);
-    doc.text("VELOX MAASTRICHT // POLICE EVIDENCE DOSSIER", 15, 20);
+    doc.text("VELOX MAASTRICHT // DEMO EVIDENCE DOSSIER", 15, 20);
 
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
@@ -233,7 +233,7 @@ export default function VeloxDashboard() {
     doc.text(`Item: ${bikeBrand}`, 15, 50);
     doc.text(`Theft Location: ${theftLocation}`, 15, 57);
     doc.text(`Incident Date: ${theftDate}`, 15, 64);
-    doc.text("Jurisdiction: Politie Eenheid Limburg (Basisteam Maastricht)", 15, 71);
+    doc.text("DEMO: the listings are simulated. This is not a real case or police document.", 15, 71);
 
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
@@ -266,8 +266,8 @@ export default function VeloxDashboard() {
     doc.line(15, 190, 195, 190);
     doc.setFontSize(9);
     doc.setTextColor(120);
-    doc.text("Notice: This automated report contains timestamped evidence harvested via Velox AI Radar.", 15, 197);
-    doc.text("Confidential. Intended for law enforcement submission (Politie Maastricht).", 15, 202);
+    doc.text("Notice: Created by a hackathon prototype. The marketplace listings in this report are simulated.", 15, 197);
+    doc.text("Do not use this demo report for a real police case.", 15, 202);
     doc.text(
       "The score is a similarity estimate, not proof of ownership. Verify the frame number before any action.",
       15,
@@ -317,13 +317,13 @@ export default function VeloxDashboard() {
         <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b-2 border-bone pb-4">
           <div>
             <p className="font-mono text-sm tracking-[0.2em] uppercase text-dim">
-              Recovery desk · Politie Eenheid Limburg liaison
+              Hackathon prototype · simulated listings
             </p>
-            <h1 className="font-display text-6xl font-black uppercase leading-[0.85] tracking-tight md:text-7xl">
+            <h1 className="font-display text-[12.5vw] font-black uppercase leading-[0.85] tracking-tight sm:text-6xl md:text-7xl">
               Velox<span className="text-dim">/</span>Maastricht
             </h1>
           </div>
-          <dl className="grid grid-cols-3 gap-x-10 text-base">
+          <dl className="grid grid-cols-3 gap-x-6 text-base sm:gap-x-10">
             <div>
               <dt className={labelCls}>Radar</dt>
               <dd className={`font-mono ${chip.cls}`}>{chip.text}</dd>
@@ -334,7 +334,7 @@ export default function VeloxDashboard() {
             </div>
             <div>
               <dt className={labelCls}>Feeds</dt>
-              <dd className="font-mono">3 online</dd>
+              <dd className="font-mono">3 simulated</dd>
             </div>
           </dl>
         </header>
@@ -515,7 +515,7 @@ export default function VeloxDashboard() {
                   </p>
                   <p className="mx-auto mt-3 max-w-xl text-lg text-dim">
                     {status === "error"
-                      ? "The scan failed. Check the status line on the radar, then run it again."
+                      ? lastLog.replace(/^! (ANALYSIS|SCAN) FAILED: /, "")
                       : "Arm the scan on the radar. Every listing it finds is ranked here and compared with your bike, marker by marker."}
                   </p>
                 </div>

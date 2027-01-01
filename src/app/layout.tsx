@@ -15,7 +15,6 @@ const geistMono = Geist_Mono({
 const display = Big_Shoulders({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["600", "800", "900"],
 });
 
 export const metadata: Metadata = {
